@@ -1,0 +1,41 @@
+# SunSwap protocol
+
+Written before any radiation label was downloaded. Amendments go at the end with a reason. They never replace this text.
+
+## Question
+
+A model that predicts something about the sunset from clouds can use the light path (clouds towards the sun) or a shortcut (clouds on the side weather usually comes from). At sunset in mid-latitudes both lie to the west, so held-out sunsets cannot tell them apart. At sunrise the sun moves to the east and the prevailing weather does not. We use that swap as a natural experiment.
+
+## Data
+
+- **Label.** NOAA SURFRAD one-minute direct normal irradiance at seven US stations, 2021–2024. An event is a sunrise or a sunset. Its window is every minute with apparent solar elevation between 3 and 5 degrees. `y = 1` if mean direct normal irradiance over good-quality minutes exceeds 120 W/m2, the WMO sunshine threshold. Require 80% of the window's minutes.
+- **Input.** HRRR analysis low, middle and high cloud cover at the whole hour nearest the 4 degree crossing. Resample onto 36 azimuths x 24 radii (8 km steps to 192 km) around the station.
+- **Exclusions fixed now.** Drop a station and event type if fewer than 5% or more than 95% of its 2021–2022 labels are positive, because the horizon or the site then decides the label. Drop events with missing clouds. Report all counts.
+- **Split.** Train 2021–2022, tune and stop early on 2023, test 2024. Test labels are read only by `evaluate.py`.
+
+## Models
+
+All learned models share one encoder, optimizer, budget and three seeds.
+
+| Name | Frame | Sees the sun's direction |
+|---|---|---|
+| `local` | Central cells only | no |
+| `orbit` | Rotation-invariant pooling | no |
+| `north` | North up, sun azimuth as an input | yes |
+| `north_dro` | As `north`, group DRO over stations | yes |
+| `north_aug` | As `north`, field and azimuth rotated together at random | yes |
+| `sun` | Rotationally equivariant encoder read at the sun's azimuth | yes |
+| `ocn` (ours) | As `sun`, split into an orbit part and a zero-orbit-mean directional part, with a placebo-contrastive loss | yes |
+
+A fixed slant-path formula with one fitted height per layer (`ray`) is a physical reference.
+
+## Tests
+
+Train on sunsets, test on sunsets (matched) and sunrises (swapped). Repeat in the reverse direction. Primary metric: AUC per station, averaged with equal weight. Secondary: log loss.
+
+- **H1.** `north` loses more AUC from matched to swapped than `sun` does.
+- **H2.** The swap difference-in-differences of sunward minus anti-sunward skill is positive for `sun`.
+- **H3.** `ocn` beats `sun` on swapped events at stations left out of training.
+- **H4.** On the Stanford sunset-posting labels, scoring a frozen SunSwap model at the true azimuth beats the same model at the anti-solar azimuth.
+
+Intervals use 2,000 paired resamples of whole calendar weeks, shared by all stations. H1–H4 use a Holm correction. A result is reported whichever way it falls.

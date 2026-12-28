@@ -1,0 +1,8 @@
+numpy
+scipy
+scikit-learn
+torch
+aiohttp
+numcodecs
+matplotlib
+tzdata
