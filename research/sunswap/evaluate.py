@@ -9,8 +9,7 @@ from scipy.stats import rankdata
 from .data import load
 from .fetch import OUT
 from .geometry import AZIMUTHS, STATIONS
-from .models import MODELS
-from .train import RUNS
+from .train import NAMES, RUNS
 
 HALF_TURN = AZIMUTHS // 2
 
@@ -108,7 +107,7 @@ def main():
     p.add_argument("--seeds", type=int, default=3)
     p.add_argument("--draws", type=int, default=2000)
     p.add_argument("--held", action="store_true")
-    p.add_argument("--models", nargs="+", default=list(MODELS))
+    p.add_argument("--models", nargs="+", default=NAMES)
     a = p.parse_args()
     s = Scores(a.stage, 2024 if a.stage == "final" else 2023, a.seeds, a.held)
     result = {"stage": a.stage, "held_station": a.held, "events": len(s.rows), "models": table(s, a.models)}

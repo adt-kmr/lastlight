@@ -39,3 +39,8 @@ Train on sunsets, test on sunsets (matched) and sunrises (swapped). Repeat in th
 - **H4.** On the Stanford sunset-posting labels, scoring a frozen SunSwap model at the true azimuth beats the same model at the anti-solar azimuth.
 
 Intervals use 2,000 paired resamples of whole calendar weeks, shared by all stations. H1–H4 use a Holm correction. A result is reported whichever way it falls.
+
+## Amendments
+
+1. **28 December 2026, before any 2024 label was read.** Added `corridor`, the boosted-tree model on near and far sunward cloud cover used elsewhere in this project, as a baseline. Added two ablations of `ocn`: `sun_pc` (placebo loss without the split) and `ocn_nopc` (split without the loss). Added a control with simulated labels (`synthetic.py`). Batch size is 256 and the learning rate 0.002. H1 to H4 are unchanged.
+2. **Seen before training.** While checking the pipeline we looked at raw 2021 sector correlations for four stations. Boulder sunsets behaved differently, plausibly because mountains cover part of its western horizon. The exclusion rule was not changed.

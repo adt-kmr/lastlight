@@ -7,6 +7,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import torch
+from sklearn.ensemble import HistGradientBoostingClassifier
 from torch.nn import functional as F
 
 from .data import load
@@ -15,17 +16,18 @@ from .geometry import AZIMUTHS, STATIONS
 from .models import MODELS, PLACEBO, placebo_loss, take, turn
 
 RUNS = OUT / "runs"
+NAMES = ["corridor", *MODELS]
 LAMBDA = 0.5
 _cache = {}
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def fit(name, d, train, valid, seed, epochs=30, patience=5, batch=128, lam=LAMBDA):
+def fit(name, d, train, valid, seed, epochs=30, patience=5, batch=256, lam=LAMBDA):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     model = MODELS[name]().to(DEVICE)
     slow = name == "ray"
-    optim = torch.optim.AdamW(model.parameters(), lr=0.02 if slow else 1e-3, weight_decay=0 if slow else 0.02)
+    optim = torch.optim.AdamW(model.parameters(), lr=0.02 if slow else 2e-3, weight_decay=0 if slow else 0.02)
     x, y, az = (torch.as_tensor(d[k], dtype=torch.float32, device=DEVICE) for k in ("x", "y", "az"))
     group = torch.as_tensor(d["station"], device=DEVICE)
     q = torch.ones(len(STATIONS), device=DEVICE) / len(STATIONS)
@@ -80,6 +82,30 @@ def profiles(model, x, az):
             for r in np.array_split(np.arange(len(x)), max(1, len(x) // 512))]).astype("f4")
 
 
+class Corridor:
+    """The project's approach: boosted trees on near and far cloud cover along the solar path."""
+
+    def __init__(self, seed):
+        self.trees = HistGradientBoostingClassifier(max_iter=85, max_depth=4, learning_rate=0.06, random_state=seed)
+
+    @staticmethod
+    def inputs(x, az, offset=0):
+        centre = np.rint(az / 360 * AZIMUTHS).astype(int) + offset
+        rows = np.arange(len(x))
+        tracks = np.stack([x[rows, :, (centre + k) % AZIMUTHS] for k in (-1, 0, 1)], 1)
+        near, far = tracks[..., 3:10], tracks[..., 10:]
+        local = x[..., 0].mean(2)
+        return np.concatenate([local, near.mean((1, 3)), far.mean((1, 3)), near.std((1, 3)),
+                               near[:, :, 0].max(2).min(1)[:, None], local[:, 2:] - near[:, :, 0].mean((1, 2))[:, None]], 1)
+
+    def fit(self, x, az, y):
+        self.trees.fit(self.inputs(x, az), y)
+        return self
+
+    def profile(self, x, az):
+        return np.stack([self.trees.decision_function(self.inputs(x, az, k)) for k in range(AZIMUTHS)], 1).astype("f4")
+
+
 def job(key):
     name, event, held, seed, test = key
     target = RUNS / ("final" if test else "dev") / f"{name}-{event}-{held}-{seed}.npz"
@@ -93,20 +119,25 @@ def job(key):
     inside = (d["event"] == event) & (d["station"] != held)
     train = np.flatnonzero(inside & (d["year"] <= 2022))
     valid = np.flatnonzero(inside & (d["year"] == 2023))
-    model, best = fit(name, d, train, valid, seed)
+    if name == "corridor":
+        model, best = Corridor(seed).fit(d["x"][train], d["az"][train], d["y"][train]), np.nan
+    else:
+        model, best = fit(name, d, train, valid, seed)
     # Both event types, held station only when one is held out. 2023 rows support development.
     rows = np.flatnonzero((d["year"] >= 2023) & ((d["station"] == held) | (held < 0)))
-    curves = profiles(model, d["x"][rows], d["az"][rows])
+    x, az = d["x"][rows], d["az"][rows]
+    curves = model.profile(x, az) if name == "corridor" else profiles(model, x, az)
     temp = target.with_suffix(".tmp.npz")
     np.savez(temp, rows=rows, curve=curves, valid=best)
     temp.replace(target)
-    torch.save(model.cpu().state_dict(), target.with_suffix(".pt"))
+    if name != "corridor":
+        torch.save(model.cpu().state_dict(), target.with_suffix(".pt"))
     return target.name, time.time() - start
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
+    p.add_argument("--models", nargs="+", default=NAMES, choices=NAMES)
     p.add_argument("--seeds", type=int, default=3)
     p.add_argument("--workers", type=int, default=5 if DEVICE == "cuda" else 10)
     p.add_argument("--held", action="store_true", help="also leave each station out")
