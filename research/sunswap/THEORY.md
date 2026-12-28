@@ -22,13 +22,15 @@ So no amount of held-out sunsets constrains what a flexible north-up model does 
 
 ## 3. Difference-in-differences for direction
 
-Let `D_e` be the skill of a fixed model at the true sun azimuth minus its skill at the opposite azimuth, for event `e`. Write `D_set = a_set + b_set` and `D_rise = a_rise - b_rise`, where `a` is the part tied to the sun and `b` the part tied to the west.
+Let `D_e` be the skill of a fixed **equivariant** model at the true sun azimuth minus its skill at the opposite azimuth, for event `e`. Write `D_set = a_set + b_set` and `D_rise = a_rise - b_rise`, where `a` is the part tied to the sun and `b` the part tied to the west.
 
 **Proposition 3.** `(D_set + D_rise)/2 = (a_set + a_rise)/2 + (b_set - b_rise)/2`. If the west effect is equally large at both events, this equals the mean sun effect. Under equal sun effects, `(D_set - D_rise)/2` is the mean west effect.
 
 *Proof.* Substitute. ∎
 
 A sunset-only placebo test reports `a_set + b_set` and cannot separate the terms. The assumption is falsifiable in part: labels that depend only on the west should give zero. `synthetic.py` checks this. It could still fail if weather is more west-loaded at one time of day.
+
+**The probe must be equivariant.** For such a model, turning the weather and turning the assumed sun are the same operation, so the west moves relative to the read-out at sunrise. A north-up model breaks this. Turning the weather under it also moves the west, and a west-only label then produces a positive "sun" estimate. In the control it did (+0.096). Use a sun-frame probe to audit *labels*, and the swap itself to audit *models*.
 
 ## 4. What the placebo-contrastive term estimates
 

@@ -1,0 +1,102 @@
+{
+ "tests": {
+  "ray minus sun, swapped": {
+   "value": 0.0105,
+   "low": 0.0038,
+   "high": 0.0171,
+   "p": 0.000999000999000999
+  },
+  "ray minus north, swapped": {
+   "value": 0.0502,
+   "low": 0.0409,
+   "high": 0.0595,
+   "p": 0.000999000999000999
+  },
+  "ray minus orbit, swapped": {
+   "value": 0.0118,
+   "low": 0.0041,
+   "high": 0.0194,
+   "p": 0.003996003996003996
+  },
+  "corridor minus sun, swapped": {
+   "value": 0.0082,
+   "low": 0.001,
+   "high": 0.0152,
+   "p": 0.008991008991008992
+  },
+  "north minus sun, matched": {
+   "value": 0.011,
+   "low": 0.0029,
+   "high": 0.0202,
+   "p": 0.003996003996003996
+  }
+ },
+ "recomputed_with_sklearn": true,
+ "events": {
+  "sunsets": 2512,
+  "sunrises": 2310
+ },
+ "stations": {
+  "bon": {
+   "north": 0.0566,
+   "sun": 0.0106,
+   "ray": -0.0073
+  },
+  "tbl": {
+   "north": 0.0788,
+   "sun": 0.0199,
+   "ray": 0.0066
+  },
+  "dra": {
+   "north": 0.1296,
+   "sun": 0.0034,
+   "ray": -0.0044
+  },
+  "fpk": {
+   "north": 0.0569,
+   "sun": 0.0164,
+   "ray": -0.0016
+  },
+  "gwn": {
+   "north": 0.0542,
+   "sun": 0.0007,
+   "ray": -0.0016
+  },
+  "psu": {
+   "north": 0.0134,
+   "sun": -0.0009,
+   "ray": -0.0019
+  },
+  "sxf": {
+   "north": 0.0322,
+   "sun": 0.0161,
+   "ray": -0.0014
+  }
+ },
+ "ray_validation_loss": [
+  0.4651,
+  0.465,
+  0.4652,
+  0.4819,
+  0.4815,
+  0.4813
+ ],
+ "ray_heights_km": {
+  "1": [
+   1.19,
+   3.45,
+   11.59
+  ],
+  "0": [
+   0.71,
+   1.99,
+   11.49
+  ]
+ },
+ "parameters": {
+  "ray": 10,
+  "sun": 74113,
+  "north": 111233,
+  "ocn": 82434
+ }
+}

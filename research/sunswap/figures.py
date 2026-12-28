@@ -1,4 +1,4 @@
-"""Draw paper figures from the result files. Computes nothing new."""
+"""Draw paper figures from the committed result files. Computes nothing new."""
 
 import json
 from pathlib import Path
@@ -9,10 +9,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from .fetch import OUT
 from .geometry import AZIMUTHS
 
-FIG = Path(__file__).parent / "figures"
+HERE = Path(__file__).parent
+FIG, OUT = HERE / "figures", HERE / "results"
 BLUE, ORANGE, AQUA, INK, MUTED = "#257de0", "#f47230", "#00b894", "#191919", "#666666"
 LABEL = {"local": "Local clouds", "orbit": "Direction-blind", "ray": "Slant-path formula",
          "corridor": "Corridor trees", "north": "North-up", "north_dro": "North-up + DRO",
@@ -32,23 +32,25 @@ def save(fig, name):
 
 
 def swap(result, name):
+    """Group by test event, so each pair of points is scored on the same events."""
     names = [n for n in LABEL if n in result["models"]]
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.3), sharey=True, sharex=True)
-    for ax, t, title in zip(axes, ("set", "rise"), ("Trained on sunsets", "Trained on sunrises")):
+    for ax, same, other, title in ((axes[0], "rise", "set", "Tested on sunrises"), (axes[1], "set", "rise", "Tested on sunsets")):
         for i, n in enumerate(names[::-1]):
-            v = result["models"][n][t]
-            ax.plot([v["matched_auc"], v["swapped_auc"]], [i, i], color="#d0d0d0", lw=2, zorder=1)
-            ax.scatter(v["matched_auc"], i, s=42, color=BLUE, edgecolor="white", zorder=2,
-                       label="Same event" if i == 0 else None)
-            ax.scatter(v["swapped_auc"], i, s=42, color=ORANGE, marker="D", edgecolor="white", zorder=3,
-                       label="Swapped event" if i == 0 else None)
+            v = result["models"][n]
+            a, b = v[same]["matched_auc"], v[other]["swapped_auc"]
+            ax.plot([a, b], [i, i], color="#d0d0d0", lw=2, zorder=1)
+            ax.scatter(a, i, s=42, color=BLUE, edgecolor="white", zorder=2,
+                       label="Trained on the same event" if i == 0 else None)
+            ax.scatter(b, i, s=42, color=ORANGE, marker="D", edgecolor="white", zorder=3,
+                       label="Trained on the other event" if i == 0 else None)
         ax.set_title(title)
         ax.set_xlabel("AUC, mean over stations")
         ax.grid(axis="x", color="#eeeeee")
         ax.set_axisbelow(True)
     axes[0].set_yticks(range(len(names)), [LABEL[n] for n in names[::-1]], color=INK)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.6, -0.08))
+    fig.legend(handles, labels, frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.6, -0.12))
     save(fig, name)
 
 
@@ -80,11 +82,12 @@ def control(result, name):
             ax.bar(np.arange(3) + (j - 1) * 0.26, v[:, 0], 0.23, yerr=v[:, 1], color=color, label=label,
                    error_kw={"ecolor": MUTED, "lw": 1})
         ax.axhline(0, color="#999999", lw=1)
-        ax.set_xticks(range(3), ["Light path only", "West side only", "Both"], color=INK)
+        ax.set_xticks(range(3), ["Light path", "West side", "Both"], color=INK)
         ax.set_title(LABEL[m])
     axes[0].set_ylabel("AUC difference")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, -0.12))
+    fig.legend(handles, labels, frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, -0.14))
+    fig.supxlabel("What the simulated labels depend on", fontsize=9, color=MUTED, y=-0.04)
     save(fig, name)
 
 

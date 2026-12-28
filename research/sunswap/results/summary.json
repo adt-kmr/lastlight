@@ -1,0 +1,65 @@
+{
+  "scheduled": 20454,
+  "bad_minutes": 727,
+  "missing_clouds": 23,
+  "dropped_sites": [],
+  "usable": 19706,
+  "train_rates": {
+    "bon-rise": [
+      698,
+      0.331
+    ],
+    "bon-set": [
+      724,
+      0.345
+    ],
+    "tbl-rise": [
+      725,
+      0.546
+    ],
+    "tbl-set": [
+      724,
+      0.26
+    ],
+    "dra-rise": [
+      724,
+      0.465
+    ],
+    "dra-set": [
+      725,
+      0.687
+    ],
+    "fpk-rise": [
+      717,
+      0.407
+    ],
+    "fpk-set": [
+      726,
+      0.395
+    ],
+    "gwn-rise": [
+      657,
+      0.23
+    ],
+    "gwn-set": [
+      719,
+      0.345
+    ],
+    "psu-rise": [
+      696,
+      0.096
+    ],
+    "psu-set": [
+      726,
+      0.256
+    ],
+    "sxf-rise": [
+      716,
+      0.359
+    ],
+    "sxf-set": [
+      724,
+      0.406
+    ]
+  }
+}

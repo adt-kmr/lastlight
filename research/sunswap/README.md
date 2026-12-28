@@ -1,0 +1,14 @@
+# SunSwap
+
+Do cloud models learn the light path, or just that weather comes from the west? We train at sunset and test at sunrise, when the sun has changed sides and the weather has not.
+
+| Read | For |
+|---|---|
+| [RESEARCH.md](RESEARCH.md) | Findings, tables, failures and limits |
+| [SOLUTION.md](SOLUTION.md) | The method, code map and commands |
+| [PAPER.md](PAPER.md) | Conference draft, required statements and deadlines |
+| [RELATED_WORK.md](RELATED_WORK.md) | Earlier research and what is new |
+| [THEORY.md](THEORY.md) | Assumptions and proofs |
+| [PROTOCOL.md](PROTOCOL.md) | Hypotheses fixed in advance, and amendments |
+
+Offline research only. The website and API do not use it, and nothing here predicts how beautiful a sunset will be.
