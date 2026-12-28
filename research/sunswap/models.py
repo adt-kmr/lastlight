@@ -66,12 +66,22 @@ class Local(Base):
         return self.head(x[..., :2].mean(2).flatten(1))[:, 0]
 
 
+def mirror(x, dim):
+    """Reflect azimuths about north. Bearing a moves to -a."""
+    return x.index_select(dim, -torch.arange(AZIMUTHS, device=x.device) % AZIMUTHS)
+
+
 class Orbit(Base):
-    def __init__(self):
+    def __init__(self, mirrored=False):
         super().__init__()
-        self.encoder, self.head = Encoder(), head(128)
+        self.encoder, self.head, self.mirrored = Encoder(), head(128), mirrored
 
     def forward(self, x, az):
+        if self.mirrored:
+            return (self.score(x) + self.score(mirror(x, 2))) / 2
+        return self.score(x)
+
+    def score(self, x):
         z = self.encoder(x)
         return self.head(torch.cat([z.mean(1), z.amax(1)], 1))[:, 0]
 
@@ -88,15 +98,23 @@ class North(Base):
 
 
 class Sun(Base):
-    """Equivariant read-out. With `centred`, subtract the mean over all directions."""
+    """Equivariant read-out. With `centred`, subtract the mean over all directions.
 
-    def __init__(self, centred=False):
+    With `mirrored`, average with the reflected scene: a light path has no handedness, weather does.
+    """
+
+    def __init__(self, centred=False, mirrored=False):
         super().__init__()
-        self.encoder, self.centred = Encoder(), centred
+        self.encoder, self.centred, self.mirrored = Encoder(), centred, mirrored
         self.direct = head(64 + 128)
         self.orbit = head(128) if centred else None
 
     def curve(self, x):
+        if self.mirrored:
+            return (self.one_curve(x) + mirror(self.one_curve(mirror(x, 2)), 1)) / 2
+        return self.one_curve(x)
+
+    def one_curve(self, x):
         z = self.encoder(x)
         pooled = torch.cat([z.mean(1), z.amax(1)], 1)
         g = self.direct(torch.cat([z, pooled[:, None].expand(-1, AZIMUTHS, -1)], 2))
@@ -133,9 +151,10 @@ class Ray(Base):
 MODELS = {
     "local": Local, "orbit": Orbit, "ray": Ray, "north": North, "north_dro": North,
     "north_aug": North, "sun": Sun, "sun_pc": Sun, "ocn_nopc": lambda: Sun(True),
-    "ocn": lambda: Sun(True),
+    "ocn": lambda: Sun(True), "orbit_m": lambda: Orbit(True), "sun_m": lambda: Sun(False, True),
+    "ocn_m": lambda: Sun(True, True),
 }
-PLACEBO = {"sun_pc", "ocn"}
+PLACEBO = {"sun_pc", "ocn", "ocn_m"}
 
 
 def placebo_loss(curve, az, y):

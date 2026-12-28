@@ -107,6 +107,7 @@ def main():
     p.add_argument("--seeds", type=int, default=3)
     p.add_argument("--draws", type=int, default=2000)
     p.add_argument("--held", action="store_true")
+    p.add_argument("--mixed", nargs="*", default=[], help="models also trained on both events")
     p.add_argument("--models", nargs="+", default=NAMES)
     a = p.parse_args()
     s = Scores(a.stage, 2024 if a.stage == "final" else 2023, a.seeds, a.held)
@@ -122,6 +123,9 @@ def main():
         tests["sun minus orbit, swapped"] = lambda w: mean_swap(s, "sun", w) - mean_swap(s, "orbit", w)
     if {"sun", "north_aug"} <= set(a.models):
         tests["sun minus north_aug, swapped"] = lambda w: mean_swap(s, "sun", w) - mean_swap(s, "north_aug", w)
+    if a.mixed:
+        result["mixed"] = {n: {("rise", "set")[e]: round(s.metric(n, 2, e), 4) for e in (1, 0)} for n in a.mixed}
+        print("trained on both", result["mixed"])
     result["tests"] = {k: interval(f, draws=a.draws) for k, f in tests.items()}
     result["profiles"] = {
         n: {f"{t}{e}": [round(s.metric(n, t, e, k), 4) for k in range(AZIMUTHS)] for t in (1, 0) for e in (1, 0)}

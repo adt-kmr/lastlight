@@ -16,7 +16,7 @@ from .geometry import AZIMUTHS, STATIONS
 from .models import MODELS, PLACEBO, placebo_loss, take, turn
 
 RUNS = OUT / "runs"
-NAMES = ["corridor", *MODELS]
+NAMES = ["corridor", *(n for n in MODELS if not n.endswith("_m"))]
 LAMBDA = 0.5
 _cache = {}
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -60,7 +60,9 @@ def fit(name, d, train, valid, seed, epochs=30, patience=5, batch=256, lam=LAMBD
             optim.step()
         model.eval()
         with torch.no_grad():
-            value = F.binary_cross_entropy_with_logits(model(x[valid], az[valid]), y[valid]).item()
+            # In pieces, because a whole year at once exhausts an 8 GB card shared by several workers.
+            logits = torch.cat([model(x[k], az[k]) for k in torch.as_tensor(valid, device=DEVICE).split(256)])
+            value = F.binary_cross_entropy_with_logits(logits, y[valid]).item()
         if value < best - 1e-4:
             best, wait = value, 0
             state = {n: v.clone() for n, v in model.state_dict().items()}
@@ -79,7 +81,7 @@ def profiles(model, x, az):
         return np.concatenate([
             model.profile(torch.as_tensor(x[r], device=DEVICE),
                           torch.as_tensor(az[r], dtype=torch.float32, device=DEVICE)).cpu().numpy()
-            for r in np.array_split(np.arange(len(x)), max(1, len(x) // 512))]).astype("f4")
+            for r in np.array_split(np.arange(len(x)), max(1, len(x) // 256))]).astype("f4")
 
 
 class Corridor:
@@ -116,7 +118,11 @@ def job(key):
     if test not in _cache:
         _cache[test] = load(test=test)
     d = _cache[test]
-    inside = (d["event"] == event) & (d["station"] != held)
+    inside = d["station"] != held
+    if event < 2:
+        inside &= d["event"] == event
+    else:  # Both events, thinned to the size of a single-event training set.
+        inside &= np.random.default_rng(7).random(len(inside)) < 0.5
     train = np.flatnonzero(inside & (d["year"] <= 2022))
     valid = np.flatnonzero(inside & (d["year"] == 2023))
     if name == "corridor":
@@ -137,15 +143,17 @@ def job(key):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--models", nargs="+", default=NAMES, choices=NAMES)
+    p.add_argument("--models", nargs="+", default=NAMES, choices=["corridor", *MODELS])
     p.add_argument("--seeds", type=int, default=3)
-    p.add_argument("--workers", type=int, default=5 if DEVICE == "cuda" else 10)
+    p.add_argument("--workers", type=int, default=4 if DEVICE == "cuda" else 10)
     p.add_argument("--held", action="store_true", help="also leave each station out")
+    p.add_argument("--events", type=int, nargs="+", default=[1, 0], choices=(0, 1, 2),
+                   help="train on sunrises (0), sunsets (1) or an equal-sized mix (2)")
     p.add_argument("--test", action="store_true", help="store 2024 predictions too")
     a = p.parse_args()
     (RUNS / ("final" if a.test else "dev")).mkdir(parents=True, exist_ok=True)
     held = [-1] + (list(range(len(STATIONS))) if a.held else [])
-    keys = [(m, e, h, s, a.test) for h in held for s in range(a.seeds) for e in (1, 0) for m in a.models]
+    keys = [(m, e, h, s, a.test) for h in held for s in range(a.seeds) for e in a.events for m in a.models]
     began = time.time()
     with ProcessPoolExecutor(a.workers) as pool:
         for i, (name, sec) in enumerate(pool.map(job, keys), 1):

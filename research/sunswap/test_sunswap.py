@@ -8,7 +8,7 @@ import torch
 from .data import label
 from .fetch import MARGIN, parse, schedule
 from .geometry import AZIMUTHS, HALF, RADII, STATIONS, destination, polar_index, project
-from .models import MODELS, Sun, placebo_loss, take, turn
+from .models import MODELS, Sun, mirror, placebo_loss, take, turn
 
 
 def field(n=4):
@@ -60,11 +60,18 @@ class Symmetry(unittest.TestCase):
     def test_joint_rotation(self):
         x, az = field()
         bins = torch.tensor([3, 11, 20, 35])
-        for name in ("local", "orbit", "ray", "sun", "ocn"):
+        for name in ("local", "orbit", "ray", "sun", "ocn", "sun_m", "ocn_m", "orbit_m"):
             model = MODELS[name]().eval()
             with torch.no_grad():
                 a, b = model(x, az), model(turn(x, bins), (az + 10 * bins) % 360)
             self.assertLess((a - b).abs().max(), 1e-4, name)
+
+    def test_mirror_symmetry(self):
+        x, az = field()
+        for name in ("orbit_m", "sun_m", "ocn_m"):
+            model = MODELS[name]().eval()
+            with torch.no_grad():
+                self.assertLess((model(x, az) - model(mirror(x, 2), -az % 360)).abs().max(), 1e-4, name)
 
     def test_blind_models_have_flat_profiles(self):
         x, az = field()

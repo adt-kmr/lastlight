@@ -44,3 +44,11 @@ Intervals use 2,000 paired resamples of whole calendar weeks, shared by all stat
 
 1. **28 December 2026, before any 2024 label was read.** Added `corridor`, the boosted-tree model on near and far sunward cloud cover used elsewhere in this project, as a baseline. Added two ablations of `ocn`: `sun_pc` (placebo loss without the split) and `ocn_nopc` (split without the loss). Added a control with simulated labels (`synthetic.py`). Batch size is 256 and the learning rate 0.002. H1 to H4 are unchanged.
 2. **Seen before training.** While checking the pipeline we looked at raw 2021 sector correlations for four stations. Boulder sunsets behaved differently, plausibly because mountains cover part of its western horizon. The exclusion rule was not changed.
+3. **28 December 2026, after looking at 2023 and before any 2024 label was read.** Development results, three seeds, mean AUC on swapped events:
+   - `ocn` did not beat `sun` (difference -0.001). `sun` did not beat the direction-blind `orbit` (-0.001).
+   - We tried averaging each scene with its mirror image, because a light path has no handedness. `sun_m` gained 0.001, `orbit_m` nothing, and `ocn_m` lost 0.005. These variants are dropped.
+   - H3 stays as registered. We expect it to fail and will report it.
+   - The known-truth control showed that the difference-in-differences recovers the label's direction only when the probe is equivariant. With a north-up probe, turning the weather also moves the west, so a west-only label looks like a sun effect. H2 uses `sun`, which is equivariant. North-up models are judged by the swap itself.
+   - Added a remedy check: `north`, `sun` and `orbit` trained on an equal-sized mix of both events.
+   - Station-held-out runs cover `corridor`, `local`, `orbit`, `ray`, `north`, `north_aug`, `sun` and `ocn` to limit compute.
+   - The first development pass used one seed and 200 resamples.

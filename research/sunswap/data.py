@@ -70,8 +70,9 @@ def load(test=False):
 
 if __name__ == "__main__":
     import json
+    import sys
 
-    table, summary = build()
+    table, summary = build(tuple(map(int, sys.argv[1:])) or YEARS)
     np.savez(OUT / "table.npz", **table)
     early = table["year"] <= 2022
     summary["train_rates"] = {

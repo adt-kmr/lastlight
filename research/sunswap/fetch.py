@@ -123,7 +123,10 @@ async def clouds(session, station, year):
         if raw is None:
             ok[n] = False
             return
-        a = np.frombuffer(codec.decode(raw), "<f2").reshape(150, 150).astype("f4")
+        cells = codec.decode(raw)
+        # The archive moved from 16-bit to 32-bit floats between October 2023 and June 2024.
+        kind = {45000: "<f2", 90000: "<f4"}[len(cells)]
+        a = np.frombuffer(cells, kind).reshape(150, 150).astype("f4")
         y0, x0 = max(r0, i * 150), max(c0, j * 150)
         y1, x1 = min(r0 + size, i * 150 + 150), min(c0 + size, j * 150 + 150)
         part = a[y0 - i * 150 : y1 - i * 150, x0 - j * 150 : x1 - j * 150]
