@@ -16,7 +16,7 @@ YEARS = (2021, 2022, 2023, 2024)
 SURFRAD = "https://gml.noaa.gov/aftp/data/radiation/surfrad/"
 HRRR = "https://hrrrzarr.s3.amazonaws.com/sfc/"
 LAYERS = ("low_cloud_layer/LCDC", "middle_cloud_layer/MCDC", "high_cloud_layer/HCDC")
-HEAD, ROW, MARGIN = 45, 240, 35
+MARGIN = 35
 
 
 def schedule(station, year):
@@ -75,8 +75,9 @@ async def minutes(session, station, start, end):
         midnight = t - t % 86400
         stop = min(int(end), midnight + 86340)
         url = f"{SURFRAD}{folder}/{day:%Y}/{station}{day:%y%j}.dat"
-        a = HEAD + (t - midnight) // 60 * ROW
-        b = HEAD + ((stop - midnight) // 60 + 1) * ROW - 1
+        # Rows are 240 or 244 bytes and headers 40 to 60, depending on the station logger.
+        a = max(0, 40 + ((t - midnight) // 60 - 1) * 240)
+        b = 60 + ((stop - midnight) // 60 + 2) * 244
         raw = await get(session, url, {"Range": f"bytes={a}-{b}"})
         rows = parse(raw) if raw else {}
         if raw is not None and not (t in rows and stop in rows):  # Gaps shift the offsets.
