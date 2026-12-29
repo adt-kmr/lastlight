@@ -6,6 +6,8 @@ import numpy as np
 import torch
 
 from .arch import DEVICE, HALF, SIZE, Net, affine, render, spin, sun_map
+from .arch_evaluate import holm, weighted_aucs
+from .evaluate import auc
 from .geometry import AZIMUTHS, RADII, STATIONS, destination, project
 
 
@@ -62,6 +64,17 @@ class Frames(unittest.TestCase):
             c, d = net({"x": x, "az": az}, 30.0), net({"x": x, "az": az + 30})
         self.assertLess((a - b).abs().max(), 1e-3)
         self.assertLess((c - d).abs().max(), 1e-3)
+
+
+class Statistics(unittest.TestCase):
+    def test_vectorized_auc_matches_the_first_study(self):
+        rng = np.random.default_rng(0)
+        y, s = (rng.random(300) < 0.3).astype(float), rng.normal(size=300).round(1)  # Rounded to force ties.
+        w = rng.integers(0, 4, (20, 300)).astype(float)
+        np.testing.assert_allclose(weighted_aucs(y, s, w), [auc(y, s, v) for v in w], atol=1e-12)
+
+    def test_holm(self):
+        np.testing.assert_allclose(holm(np.array([0.01, 0.04, 0.03])), [0.03, 0.06, 0.06])
 
 
 if __name__ == "__main__":

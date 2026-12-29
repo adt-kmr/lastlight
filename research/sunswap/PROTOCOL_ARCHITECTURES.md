@@ -44,3 +44,17 @@ One learning rate per backbone and frame, from two values, by 2023 log loss on s
 Paired resamples of whole calendar weeks, 2,000 draws, Holm correction within each family. All outcomes are reported.
 
 What would count against the first study: A1 failing, or A2 failing for the pretrained backbones.
+
+## Freeze
+
+29 December 2026, after tuning on 2023 and before any 2025 label was read by a model or evaluator. Log loss on 2023 sunsets, sunset-trained, one seed, at the better of two learning rates:
+
+| Backbone | `north` | `map` | `sun` |
+|---|---:|---:|---:|
+| `resnet18` | .422 (1e-4) | **.398** (1e-4) | .420 (1e-4) |
+| `resnet18_scratch` | **.396** (1e-3) | .408 (1e-3) | .430 (1e-3) |
+| `convnext_tiny` | .407 (1e-4) | **.378** (1e-4) | .403 (2e-5) |
+| `dinov2_small` | .432 (2e-5) | **.395** (2e-5) | .416 (2e-5) |
+| `polar_vit` | .413 (1e-3) | **.391** (3e-4) | .438 (3e-4) |
+
+Ordinary validation prefers a north-up version (`north` or `map`) for every backbone. No swapped-event score was looked at for these models. Up to 15 epochs, patience 4, batch 64, AdamW with weight decay 0.05, cosine decay, no augmentation.
