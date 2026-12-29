@@ -139,13 +139,13 @@ async def clouds(session, station, year):
     return {"plan": plan, "hour": hour, "patch": patch, "ok": ok}
 
 
-async def run(kind, limit, stations):
+async def run(kind, limit, stations, years):
     folder = OUT / kind
     folder.mkdir(parents=True, exist_ok=True)
     timeout = aiohttp.ClientTimeout(total=None, sock_connect=60, sock_read=90)
     connector = aiohttp.TCPConnector(limit=limit)
     async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
-        for year in YEARS:
+        for year in years:
             for station in stations:
                 path = folder / f"{station}-{year}.npz"
                 if path.exists():
@@ -163,5 +163,6 @@ if __name__ == "__main__":
     parser.add_argument("kind", choices=("radiation", "clouds"))
     parser.add_argument("--limit", type=int, default=8, help="simultaneous connections")
     parser.add_argument("--stations", nargs="+", default=list(STATIONS), choices=list(STATIONS))
+    parser.add_argument("--years", type=int, nargs="+", default=list(YEARS))
     a = parser.parse_args()
-    asyncio.run(run(a.kind, a.limit, a.stations))
+    asyncio.run(run(a.kind, a.limit, a.stations, a.years))
