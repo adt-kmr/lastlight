@@ -42,7 +42,7 @@ def build(years=YEARS):
             parts.append(dict(
                 x=polar(c["patch"], station), dni=mean, share=share, cloud=c["ok"],
                 station=np.full(len(plan), s), year=np.full(len(plan), year), day=plan[:, 0],
-                event=plan[:, 1], ref=plan[:, 2], az=plan[:, 3], lag=c["hour"] - plan[:, 2]))
+                event=plan[:, 1], index=np.arange(len(plan)), ref=plan[:, 2], az=plan[:, 3], lag=c["hour"] - plan[:, 2]))
     d = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     d["y"] = (d["dni"] > THRESHOLD).astype("f4")
     usable = (d["share"] >= 0.8) & d["cloud"]
