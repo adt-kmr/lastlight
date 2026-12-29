@@ -1,0 +1,23 @@
+\begin{table}[t]
+\caption{Known-truth control, mean AUC difference over five seeds. ``Check'' is the usual sunset-only comparison of the true and opposite directions. The last two columns are the swap estimates.}
+\label{tab:control}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{llccc}
+\toprule
+Probe & Labels use & Check & Sun & West \\
+\midrule
+Sun-frame & sun & 0.089 & 0.093 & $-$0.004 \\
+Sun-frame & west & 0.061 & $-$0.006 & 0.067 \\
+Sun-frame & both & 0.076 & 0.040 & 0.036 \\
+\midrule
+North-up & sun & 0.077 & $-$0.005 & 0.083 \\
+North-up & west & 0.091 & 0.096 & $-$0.005 \\
+North-up & both & 0.082 & 0.044 & 0.038 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}

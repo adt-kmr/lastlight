@@ -9,7 +9,7 @@
 A cloud model can look excellent on held-out sunsets and still have learned the wrong thing. We trained models to predict whether the low sun shines through the clouds, then tested them when the sun was on the other side of the sky.
 
 - The usual north-up network was the best network in ordinary testing, averaged over both events. When trained on sunsets and tested at sunrise, it was the worst model of all, below one that sees only the clouds overhead.
-- At sunrise, that sunset-trained network scored **best when told the sun was in the opposite direction**. It had learned "west".
+- At sunrise, that sunset-trained network scored **best when the weather was turned about half a circle**, which puts the west where the east was. It had learned "west".
 - A slant-path formula with 10 parameters lost nothing in the swap. Its lead over the sun-frame network on 2024 did not repeat on 2025.
 - **Our proposed network did not help.** Neither its loss nor its structure beat a plain sun-frame network.
 
@@ -69,7 +69,7 @@ AUC averaged over seven stations and three seeds. Each pair of columns uses the 
 | Sun-frame | .011 | .020 | .003 | .016 | .001 | −.001 | .016 |
 | Slant path | −.007 | .007 | −.004 | −.002 | −.002 | −.002 | −.001 |
 
-**What did it learn?** Below, each model is told the sun is somewhere else. A model that uses the light path should peak at zero for both events. The north-up model turns upside down.
+**What did it learn?** Below, the weather is turned under each model, with its sun input unchanged. For sun-frame models that is the same as moving the assumed sun. A model that uses the light path should peak at zero for both events. The north-up model turns upside down.
 
 ![Tuning curves](figures/tuning-all.png)
 

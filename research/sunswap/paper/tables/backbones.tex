@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\caption{Registered tests of the second study, on 2025. ``Sun'' is the sun-frame version. The first two comparisons are differences in swap loss, one-sided. The third is a difference in mean AUC after the swap, two-sided. $p$ is Holm-corrected within each comparison.}
+\label{tab:backbones}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{@{}l@{\hspace{6pt}}l@{\hspace{4pt}}c@{\hspace{8pt}}l@{\hspace{4pt}}c@{\hspace{8pt}}l@{\hspace{4pt}}c@{}}
+\toprule
+Backbone & North-up $-$ sun & $p$ & Sun map $-$ sun & $p$ & Slant-path $-$ sun & $p$ \\
+\midrule
+ResNet-18, pretrained & $+$0.026 [0.018, 0.035] & 0.003 & $+$0.028 [0.017, 0.038] & 0.003 & $+$0.003 [$-$0.005, 0.012] & 1.000 \\
+ResNet-18, scratch & $+$0.053 [0.038, 0.068] & 0.003 & $+$0.011 [0.003, 0.018] & 0.013 & 0.000 [$-$0.006, 0.006] & 1.000 \\
+ConvNeXt-T, pretrained & $+$0.016 [0.006, 0.026] & 0.003 & $+$0.008 [$-$0.002, 0.018] & 0.053 & $+$0.008 [$-$0.001, 0.017] & 0.295 \\
+DINOv2-S, pretrained & $+$0.017 [0.007, 0.027] & 0.003 & $+$0.010 [0.000, 0.019] & 0.041 & $+$0.008 [0.000, 0.016] & 0.295 \\
+Polar transformer, scratch & $+$0.038 [0.023, 0.054] & 0.003 & $+$0.035 [0.022, 0.048] & 0.003 & $+$0.004 [$-$0.005, 0.014] & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table*}

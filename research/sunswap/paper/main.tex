@@ -1,0 +1,342 @@
+\documentclass{article}
+
+\usepackage[T1]{fontenc} % Selects Times under every engine.
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% Blind submission. Use [preprint] or [accepted] only when the authors may be named.
+\usepackage{icml2027}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{tikz}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}[section]
+
+\newcommand{\sun}{\mathrm{set}}
+\newcommand{\rise}{\mathrm{rise}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ci}[2]{{\small[$#1$, $#2$]}}
+\newcommand{\AUTHORS}[1]{\textcolor{red}{\textbf{[AUTHORS: #1]}}}
+
+\graphicspath{{../figures/}}
+\icmltitlerunning{The Sun Swaps Sides}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{The Sun Swaps Sides: A Natural Experiment for \\ Direction Shortcuts in Learned Weather Models}
+
+  % Fill in for the camera-ready version. The blind style hides this block.
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Author}{anon}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Author}{anonymous@example.com}
+  \icmlkeywords{shortcut learning, distribution shift, equivariance, natural experiments, weather}
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Models of physical systems often depend on a direction, such as that of the sun, and high held-out accuracy does not show that they use it for the right reason. At mid-latitude sunsets the sun lies on the side from which weather usually arrives, so a model can learn ``west'' instead of ``sunward'' unnoticed. We separate the two with a natural experiment: at sunrise the sun changes sides and the prevailing weather does not. On a public benchmark of 24,630 sunrises and sunsets, a north-up network scores 0.866 AUC on sunrises when trained on sunrises but 0.794 when trained on sunsets, and then does best when the scene is turned roughly half a circle. The effect replicates on a second unseen year and in five larger backbones, three of them pretrained, although ordinary validation prefers a north-up input every time. We also give a swap difference-in-differences that separates the sun's effect from the prevailing side, show on simulated labels that it is valid only with an equivariant probe, and report the remedies that failed, including our own.
+\end{abstract}
+
+\section{Introduction}
+
+A model can give the right answer for the wrong reason. This is hard to notice when the right reason and the wrong one point the same way. Shortcut learning \citep{geirhos2020shortcut} is usually exposed by collecting data in which the shortcut fails. For a physical system, such data may not exist, or may differ in many other ways at once.
+
+We study a case in which nature supplies the test every day. Whether the low sun shines through at the end of the day depends on the clouds between the observer and the sun. At mid-latitudes the sun sets in the west, and weather also tends to arrive from the west. A model trained on sunsets can therefore read the clouds along the light path, or simply read the clouds to the west. Both work. No number of held-out sunsets tells them apart.
+
+At sunrise they come apart (\cref{fig:swap}). The sun has moved to the east, and the prevailing weather still arrives from the west. The instrument, the site, the cloud product and the physics are unchanged. We train on one event, test on the other, and ask what is lost.
+
+A great deal is lost by the most common design. A network that receives a north-up cloud map and the sun's azimuth has the best ordinary test score in its family. Moved from sunsets to sunrises, it falls below a model that sees only the clouds overhead. It then does best when we turn the weather by about half a circle, which puts the west where the east was. Larger and pretrained backbones lose less but still lose, and ordinary validation prefers north-up inputs for all of them.
+
+Our contributions are:
+\begin{itemize}
+  \item \textbf{A natural experiment.} The sunrise--sunset swap tests whether a model uses a direction-specific mechanism, with a shift whose cause is known (\cref{sec:swap}).
+  \item \textbf{An audit with a stated failure mode.} A difference-in-differences separates the sun's effect from the prevailing side. We show with known-truth labels that it is wrong when the probe is not equivariant.
+  \item \textbf{A public benchmark.} It pairs one-minute solar measurements with 3\,km cloud fields for 24,630 events over five years, with two test years kept unread until the models were frozen (\cref{sec:benchmark}).
+  \item \textbf{Evidence across six networks} and simpler references that ordinary validation prefers the inputs that fail, with a replication on a new year (\cref{sec:results,sec:backbones}). We report negative results for our own method and two earlier findings that did not repeat.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[scale=0.92, every node/.style={font=\footnotesize}]
+    \foreach \x/\name/\s in {0/Sunset/-1, 4.3/Sunrise/1} {
+      \begin{scope}[shift={(\x,0)}]
+        \node[font=\small\bfseries] at (0,1.95) {\name};
+        \draw[gray!60] (0,0) circle (1.25);
+        \fill[black] (0,0) circle (0.06);
+        \node[below] at (0,-0.05) {station};
+        \node[gray] at (0,1.43) {N};
+        \draw[-stealth, very thick, orange!85!red] (\s*1.15,0.18) -- (\s*0.15,0.05);
+        \fill[orange!85!red] (\s*1.4,0.22) circle (0.17);
+        \draw[-stealth, very thick, blue!65!black] (-1.75,-0.75) -- (-0.75,-0.75);
+        \node[blue!65!black, below] at (-1.05,-1.25) {weather};
+      \end{scope}
+    }
+    \node[orange!85!red] at (-1.5,0.72) {sun};
+    \node[orange!85!red] at (5.8,0.72) {sun};
+  \end{tikzpicture}
+  \caption{The swap. At sunset the sun and the prevailing weather share a side. At sunrise only the sun has moved.}
+  \label{fig:swap}
+\end{figure}
+
+\section{Related Work}
+
+\paragraph{Shortcuts and shift.} Benchmarks such as WILDS \citep{koh2021wilds} and DomainBed \citep{gulrajani2020search} show that in-distribution scores can mislead. Group DRO \citep{sagawa2019distributionally} and invariant risk minimization \citep{arjovsky2019invariant} need environments in which the shortcut varies. Our training stations do not supply that, because the sun sets in the west at all of them. The difference here is that the cause of the shift is known in advance and the same places are observed on both sides of it.
+
+\paragraph{Testing for symmetry.} \citet{chiu2025randomization} give finite-sample tests of conditional symmetry. \citet{lawrence2026augment} measure how far a dataset departs from symmetry and when that departure is tied to labels. These are the closest works. Both diagnose a dataset under a chosen group. We use an event that moves one source of asymmetry, the sun, and leaves another, the weather, in place. This separates two causes that a single measure of asymmetry combines.
+
+\paragraph{Building symmetry in.} Equivariant networks \citep{cohen2016group}, learned canonicalization \citep{kaba2022canonicalization} and approximate equivariance \citep{finzi2021residual,wang2022approximately,manolache2025learning} encode or relax symmetry. Others study tasks in which symmetry must be broken \citep{kaba2023symmetry,lawrence2025improving}. In our problem the sun breaks it. We use these ideas as tools and claim no new architecture.
+
+\paragraph{Solar and sunset prediction.} SPIN \citep{paletta2022spin} and Omnivision \citep{paletta2022omnivision} warp images to polar coordinates to exploit rotation in irradiance forecasting. They do not ask whether a model uses the sun's direction for the right reason. \citet{pierson_sunset} built city-level labels of sunset posting, which we use for one transfer test.
+
+\paragraph{Negative controls.} Epidemiology tests for bias with an exposure that should have no effect \citep{lipsitch2010negative}. Scoring a model with the direction opposite the sun is such a control. \Cref{sec:swap} shows why it misleads by itself and how the swap repairs it.
+
+We are not aware of earlier work that uses the sunrise--sunset swap to test a learned model. Our literature search was targeted, not systematic.
+
+\section{The Swap}
+\label{sec:swap}
+
+Let $X$ be a cloud field on a ring of $n$ azimuths around a station, $T$ the azimuth of the sun, and $X^{T}$ the field turned so that the sun sits at index zero. The label $Y$ says whether direct sunlight arrives. A predictor is \emph{equivariant} if it can be written $f(X,T)=g(X^{T})$. A \emph{matched} test uses the event type seen in training, and a \emph{swapped} test uses the other. The results below are elementary. We state them to be exact about what each measurement shows. Proofs are in \cref{app:proofs}.
+
+\begin{proposition}[Matched tests cannot see the shortcut]
+\label{prop:blind}
+Let the sun azimuths in training and in the matched test lie in a set $A$, and those in the swapped test in a disjoint set $B$. For any measurable $f$ and $h$, the predictor equal to $f$ when $T\in A$ and to $h$ when $T\in B$ has the training and matched risk of $f$ and the swapped risk of $h$.
+\end{proposition}
+
+For a flexible north-up model, behaviour at sunrise is thus set by inductive bias alone. An equivariant model is constrained, but not completely.
+
+\begin{proposition}[Equivariant transfer]
+\label{prop:transfer}
+Suppose $p(y\mid X,T)=p(y\mid X^{T})$ at both events, and the law of $X^{T}$ at the swapped event has density at most $C$ relative to the matched event. Then for a proper loss, the excess swapped risk of an equivariant predictor is at most $C$ times its excess matched risk.
+\end{proposition}
+
+The constant $C$ is where the weather returns. The sunward side is upstream at sunset and downstream at sunrise. Turning the field to face the sun removes the shift in azimuth but not this one, so facing the sun is no guarantee.
+
+\paragraph{Separating the sun from the west.} A common check scores a model at the true sun direction and at the opposite one. For event $e$, let $D_e$ be the skill of a fixed equivariant probe at the true azimuth minus its skill at the opposite azimuth. Write $a_e$ for the part tied to the sun and $b_e$ for the part tied to the prevailing side, so that $D_{\sun}=a_{\sun}+b_{\sun}$ and $D_{\rise}=a_{\rise}-b_{\rise}$. A sunset-only check reports $a_{\sun}+b_{\sun}$ and cannot tell them apart.
+
+\begin{proposition}[Swap difference-in-differences]
+\label{prop:did}
+$\tfrac12(D_{\sun}+D_{\rise})=\tfrac12(a_{\sun}+a_{\rise})+\tfrac12(b_{\sun}-b_{\rise})$. If the prevailing side matters equally at both events, this is the mean effect of the sun.
+\end{proposition}
+
+The assumption can be checked in part, since labels that depend only on the west should give zero. It would fail if weather were more west-loaded at one time of day.
+
+\paragraph{The probe must be equivariant.} For an equivariant probe, turning the weather and moving the assumed sun are the same operation. For a north-up model they are not. Turning the weather under it also moves the west, and a label that depends only on the west then looks like an effect of the sun. We therefore audit \emph{labels} with an equivariant probe, and audit \emph{models} with the swap itself. \Cref{sec:control} shows the error in practice.
+
+\section{Benchmark}
+\label{sec:benchmark}
+
+\paragraph{Label.} We use one-minute direct normal irradiance from the seven SURFRAD stations in the United States \citep{augustine2000surfrad}. For each sunrise and sunset we take the minutes in which the apparent solar elevation is between 3 and 5 degrees. The label is one if the mean over good minutes exceeds 120\,W/m$^2$, the usual threshold for sunshine \citep{wmo_guide}. At least 80\% of the minutes must be good.
+
+\paragraph{Input.} Low, middle and high cloud cover come from the 3\,km HRRR analysis \citep{dowell2022hrrr} at the whole hour nearest the time the sun crosses 4 degrees, read from a public archive \citep{gowan2022zarr}. This is an analysis of conditions and not a forecast. We resample the fields onto 36 azimuths and 24 distances out to 192\,km.
+
+\paragraph{Splits.} Of 25,564 scheduled events from 2021 to 2025, 24,630 are usable. We train on 2021--2022 (10,001 events) and develop on 2023 (4,883). The first study tests on 2024 (2,512 sunsets and 2,310 sunrises). The second tests on 2025 (2,533 and 2,391). No station met the exclusion rule, which was fixed in advance.
+
+\paragraph{Metric.} We report AUC per station, averaged over stations and three seeds. Because the two events differ in difficulty, we never compare scores across events. We compare models on the same test events and vary what they were trained on. The \emph{swap loss} is the AUC of a model trained on the tested event minus that of the same model trained on the other event, averaged over sunrises and sunsets.
+
+\paragraph{Registration.} Hypotheses, exclusions and tests for each study were committed to version control before the corresponding test labels were downloaded, and models were frozen before those labels were scored. Before any model was trained, we did inspect raw 2021 correlations at four stations while checking the pipeline. Intervals are 95\% from 2,000 paired resamples of whole calendar weeks, shared by all stations. We apply Holm's correction within each family. Anything else is labelled exploratory. Amendments are in \cref{app:protocol}.
+
+\section{Models}
+\label{sec:models}
+
+All small networks share one encoder. Its convolutions wrap around the ring, so turning the weather only shifts its output. They differ in how they use the sun.
+
+\begin{itemize}
+  \item \textbf{Local} sees the clouds within 16\,km. \textbf{Direction-blind} pools over all azimuths.
+  \item \textbf{North-up} flattens the ring with north fixed and receives the sun's azimuth as an input. We add versions trained with \textbf{group DRO} over stations and with \textbf{random rotation} of field and azimuth together.
+  \item \textbf{Sun-frame} reads the encoder at the sun's azimuth, beside a direction-free summary. It is equivariant.
+  \item \textbf{OCN}, our proposed remedy, splits the sun-frame score into a direction-free part and a part that averages to zero over directions. A placebo-contrastive loss rewards the true direction over the other 35. Figures call the split ``orbit split''.
+  \item \textbf{Slant-path} has 10 parameters. It takes each cloud layer where the line to a sun at 4 degrees crosses that layer's height, and fits heights, widths, weights and an offset.
+  \item \textbf{Corridor trees} are boosted trees on summary features of near and far cloud towards the sun.
+\end{itemize}
+
+The small networks have 74,000 to 111,000 parameters. The larger backbones are described in \cref{sec:backbones}, and training details in \cref{app:training}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.93\textwidth]{swap-all}
+  \caption{Results on 2024. Each pair of points is scored on the same events and differs only in the training event. The gap is what a model loses by learning from the other side of the day.}
+  \label{fig:main}
+\end{figure*}
+
+\section{A Control With Known Truth}
+\label{sec:control}
+
+Before trusting the audit on real labels, we tested it on simulated ones. We kept the real cloud fields and drew labels that depend on cloud towards the sun, on cloud to the west at both events, or on both equally. We trained sunset models on these labels (\cref{tab:control}).
+
+\input{tables/control}
+
+The sunset-only check is fooled. It reports a gap of 0.061 for labels that depend only on the west. The swap estimate with a sun-frame probe gives $-0.006$ for the sun and 0.067 for the west, which is right, and it splits the mixed case evenly. With a north-up probe the same estimate fails. It assigns 0.096 to the sun when the sun has no role. We would not have known this without the control.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.93\textwidth]{tuning-all}
+  \caption{Direction tuning of sunset-trained models on 2024. We turn the weather under each model and keep its azimuth input fixed. For the two equivariant models this is the same as moving the assumed sun. A model that follows the light path should peak at zero for both events.}
+  \label{fig:tuning}
+\end{figure*}
+
+\section{Main Results: 2024}
+\label{sec:results}
+
+\input{tables/registered}
+
+\paragraph{The north-up network learns the west.} On sunrises, the north-up network scores 0.866 when trained on sunrises and 0.794 when trained on sunsets (\cref{fig:main}). The second value is the lowest of all models, below the 0.831 of the local model. The sun-frame network moves from 0.843 to 0.844. Averaged over both directions, the north-up network loses 0.051 more than the sun-frame network (H1, \cref{tab:registered}). It loses AUC at every station, from 0.013 at Penn State to 0.130 at Desert Rock (\cref{tab:stations}).
+
+\paragraph{Turned round, it recovers.} \Cref{fig:tuning} shows what the network learned. At sunset it peaks near the true orientation. At sunrise its curve is upside down: the true orientation is its worst, and it does best when the weather is turned by about 190 degrees, which brings the western clouds to the sunward side. The equivariant models peak near zero at both events.
+
+\paragraph{The labels do depend on the sun.} The swap difference-in-differences with the sun-frame probe is 0.028 (H2). The direction is therefore real and learnable. The north-up network fails to transfer although a usable signal exists.
+
+\paragraph{Ordinary testing rewards the failure.} On matched events, north-up beats sun-frame by 0.011 \ci{0.003}{0.020} (exploratory). A practitioner choosing by held-out accuracy would choose the model that fails.
+
+\paragraph{New stations.} With each station left out of training in turn, the extra loss of the north-up network is 0.039 \ci{0.026}{0.050}. The shortcut is not a memory of particular sites.
+
+\input{tables/stations}
+
+\subsection{What helps and what does not}
+
+\paragraph{Training on both events works.} With an equal-sized mix of the two events, north-up scores 0.876 on sunsets and 0.845 on sunrises, against 0.887 and 0.847 for sun-frame. When the shortcut varies in training, it is not learned.
+
+\paragraph{Rotation helps, group DRO does not.} Random rotation brings the sunset-trained network to 0.839 on sunrises. Group DRO over stations leaves it at 0.798, as expected when every group shares the shortcut.
+
+\paragraph{Our network does not help.} OCN has a tidy derivation (\cref{app:ocn}) and no benefit. At unseen stations it differs from the plain sun-frame network by $-0.002$ (H3). We had seen no gain in development and kept the hypothesis as registered.
+
+\paragraph{Direction adds little to these networks.} After the swap, the sun-frame network beats the direction-blind one by only 0.001 \ci{-0.004}{0.006}. The labels carry a directional signal, but the equivariant network gained little accuracy from it.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{architectures}
+  \caption{Larger backbones on 2025. The sun-frame version loses least in every backbone. A sun map usually raises matched scores, but it clearly narrows the gap only for ResNet-18 trained from scratch.}
+  \label{fig:backbones}
+\end{figure*}
+
+\paragraph{Transfer to another label.} We scored frozen sunset-trained models on 1,791 city-days of sunset-posting labels \citep{pierson_sunset}, with clouds from a 25\,km global archive \citep{gfs_archive}. Sun-frame scores 0.025 higher at the true azimuth than at the opposite one, and the interval includes zero (H4). We do not consider this established. At the true azimuth every model scores below 0.60, and these labels measure posting and not sky quality.
+
+\section{Larger and Pretrained Backbones: 2025}
+\label{sec:backbones}
+
+Two objections follow from the first study. A larger or pretrained model might not take the shortcut. And four numbers near the output may be too weak a hint of the sun's direction to be a fair test. We registered a second study to address both, with 2025 as a new test year.
+
+\paragraph{Design.} We use ResNet-18 \citep{he2015resnet} with and without ImageNet weights, ConvNeXt-T \citep{liu2022convnext} pretrained on ImageNet, DINOv2-S \citep{oquab2023dinov2}, and a transformer \citep{dosovitskiy2020vit} trained from scratch on the polar grid. The first four see a 384\,km image, masked to a disc so that rotation leaves no trace in the corners. Each backbone gets the sun's direction in three ways: \textbf{north-up}, as before; \textbf{north-up with a sun map}, an extra input channel holding the cosine of the angle between each location and the sun; and \textbf{sun-frame}, with the scene turned so that the sun is at the top. With two training events and three seeds this gives 90 models. We chose the learning rate on 2023 sunsets only, as ordinary practice would.
+
+\input{tables/backbones}
+
+\paragraph{The first result replicates.} The original small networks, with weights unchanged, show the same pattern on 2025. North-up loses 0.062 \ci{0.044}{0.078} more than sun-frame ($p<0.001$).
+
+\paragraph{Every backbone takes the shortcut.} North-up loses significantly more than sun-frame in all five (\cref{tab:backbones,fig:backbones}). Its swap loss is between 0.042 and 0.060. For four of the five, the sunset-trained north-up model again does best at sunrise with the scene turned by 180 to 210 degrees. The polar transformer does not show this clearly.
+
+\paragraph{A clearer hint is not a reliable fix.} With the sun's direction present at every pixel, the swap loss is still larger than that of the sun-frame version in four of five backbones. For ConvNeXt the difference is not established ($p=0.053$).
+
+\paragraph{Validation prefers north-up inputs.} On 2023, a north-up version had the lowest loss for every backbone (\cref{tab:validation}).
+
+\input{tables/validation}
+
+\paragraph{Facing the sun is not immunity.} The sun-frame versions of ConvNeXt and DINOv2 still lose about 0.03. \Cref{prop:transfer} allows this, since the clouds near the sun are upstream at sunset and downstream at sunrise. We did not test this explanation directly.
+
+\paragraph{What did not repeat.} On 2024 the slant-path formula beat the small sun-frame network after the swap by 0.011 \ci{0.004}{0.017} in an exploratory comparison. On 2025 the difference was 0.002 \ci{-0.005}{0.009}. The registered comparison of the formula with the sun-frame backbones found no difference for any. Likewise, sunset-trained north-up models fell below the local model at sunrise only for the small network. The larger ones are about level with it. The formula still loses nothing in the swap, with a loss of $-0.001$ on 2025.
+
+\paragraph{A counterexample.} The best mean AUC after the swap, 0.875, belongs to a north-up model: ResNet-18 trained from scratch with a sun map. It beats its own sun-frame version by 0.012 \ci{0.006}{0.017}. This is exploratory and is the best of many. Validation would not have selected it. It does show that a small swap loss and a high swapped score are different goals, and that a sun map can work.
+
+\section{Discussion and Limitations}
+
+The practical lesson is short. When a model receives a direction, find an event that moves the cause and leaves the suspected shortcut in place, and test across it. Here the event costs nothing, since the same stations record sunrise every day. Other systems have natural swaps of the same kind, such as tides that reverse or seasons that reverse a wind, but we have tested only this one.
+
+The study has clear limits.
+\begin{itemize}
+  \item \textbf{Place.} All seven stations are in the United States at mid-latitudes. A new year tests time and not place. Monsoon regions, where the prevailing side changes with season, need their own test.
+  \item \textbf{Assumption.} The difference-in-differences assumes that the west matters equally at both events. The control supports the estimator, not this assumption about real weather. Sunrise and sunset may also differ in ways other than the sun's side, such as the daily cycle of convection.
+  \item \textbf{Uncertainty.} Intervals hold fitted models fixed. They cover three seeds and not all variation from retraining.
+  \item \textbf{Tuning.} The larger models had two learning rates and one tuning seed. Rankings between backbones could change.
+  \item \textbf{Models.} We tested no pretrained weather model, because the public ones need inputs that the benchmark lacks. Weights learned from photographs may suit cloud maps poorly.
+  \item \textbf{Task.} The input is an analysis within about half an hour of the event. We make no claim about forecasts, and none about how beautiful a sunset is.
+\end{itemize}
+
+\section{Conclusion}
+
+Held-out sunsets cannot show whether a model has learned the sun or the west. Sunrises can. Across six networks and two test years, north-up inputs lost more in the swap than sun-relative ones, and they were also the inputs that ordinary validation preferred. The swap makes this failure visible without any new data collection, and the known cause makes it possible to say what was learned.
+
+\section*{Software and Data}
+Code, protocols, result files and the scripts that rebuild every table and figure are in the supplementary material. The radiation and cloud data are public.
+
+\section*{AI Disclosure Statement}
+Generative AI tools were used substantially in this work: to propose the research question and experimental design, search and summarize related literature, write and run the experimental code, analyze results, produce figures, state and prove the propositions, and draft the manuscript. Hypotheses were committed to version control before test labels were downloaded, and headline metrics were recomputed with a second implementation. \AUTHORS{state how you checked the code, proofs, citations and claims yourselves.} The authors take full responsibility for the content.
+
+\section*{Impact Statement}
+Better tests of directional reasoning may prevent failures in solar energy forecasting and other physical models. The data are public instrument and weather records without personal information, and the posting labels are city-level aggregates. A model that passes this test is not thereby safe to deploy.
+
+\bibliography{../references}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\onecolumn
+
+\section{Proofs}
+\label{app:proofs}
+
+\paragraph{\cref{prop:blind}.} The combined predictor agrees with $f$ on every input that has positive probability in training and in the matched test, and with $h$ on every input that has positive probability in the swapped test. It is a valid predictor because $T$ is an input. \qed
+
+\paragraph{\cref{prop:transfer}.} Let $r(g;v)$ be the excess conditional risk of $g$ at the turned field $v$. It is non-negative for a proper loss and, by assumption, is the same function at both events. Its integral under the swapped law is at most $C$ times its integral under the matched law. \qed
+
+\paragraph{\cref{prop:did}.} Substitute the definitions of $D_{\sun}$ and $D_{\rise}$. If $b_{\sun}=b_{\rise}$ the second term vanishes. Likewise $\tfrac12(D_{\sun}-D_{\rise})=\tfrac12(a_{\sun}-a_{\rise})+\tfrac12(b_{\sun}+b_{\rise})$, which is the mean effect of the prevailing side when the sun matters equally at both events. \qed
+
+\section{The Remedy That Did Not Help}
+\label{app:ocn}
+
+OCN writes the score at direction $k$ as $u(O)+v_k(X)$ with $\sum_k v_k(X)=0$, where $O$ is the field with its orientation forgotten. To the usual loss it adds, with weight 0.5, the negative of
+\begin{equation*}
+  J(q)=\E\Big[\log q(Y\mid O,T)-\log\tfrac1n\sum_{k}q(Y\mid O,k)\Big].
+\end{equation*}
+
+\begin{proposition}
+If $T$ is uniform given $O$, then $J(q)=I(Y;T\mid O)-\E\,\mathrm{KL}\big(p(T\mid Y,O)\,\|\,s(T\mid Y,O)\big)$, where $s(k\mid y,o)=q(y\mid o,k)/\sum_j q(y\mid o,j)$. Hence $J(q)\le I(Y;T\mid O)$, with equality at $q=p$.
+\end{proposition}
+\begin{proof}
+The integrand equals $\log n+\log s(T\mid Y,O)$, whose expectation is $\log n-H(T\mid Y,O)-\E\,\mathrm{KL}(p\,\|\,s)$. Uniformity gives $H(T\mid O)=\log n$, and $H(T\mid O)-H(T\mid Y,O)=I(Y;T\mid O)$.
+\end{proof}
+
+The objective is related to contrastive estimation \citep{oord2018representation}. Real weather is not isotropic, so $T$ is not uniform given $O$. In general the expression gains $\log n-H(T\mid O)$, and $J$ is a training signal and not a certified bound. Averaging each scene with its mirror image, another idea based on the lack of handedness in a light path, gave no useful gain in development and was dropped.
+
+\section{Protocol and Amendments}
+\label{app:protocol}
+
+Both protocols are in the supplementary material with their commit history removed for anonymity. The changes made after registration were as follows.
+\begin{enumerate}
+  \item Before 2024 was read, we added the corridor trees, two ablations of OCN (the placebo loss without the split, and the split without the loss) and the known-truth control. The hypotheses did not change.
+  \item After looking at 2023 and before reading 2024, we tried and dropped mirrored variants, added training on both events, and limited the station-held-out runs to eight models to save compute.
+  \item H4 did not name a model. We used sun-frame, as in H2. The result files list the others.
+  \item The 2025 study had no amendments.
+\end{enumerate}
+
+In that second study the registered families were: the replication (one test), north-up against sun-frame (five), sun map against sun-frame (five), and the slant-path formula against sun-frame after the swap (five, two-sided).
+
+\section{Training Details}
+\label{app:training}
+
+\paragraph{Small networks.} Three circular convolutions of width 48 and a linear layer to 64 features per azimuth. AdamW, learning rate 0.002 and weight decay 0.02 (0.02 and 0 for the slant-path formula), batch 256, up to 30 epochs with patience 5 on 2023 loss for the training event. Corridor trees use 85 rounds, depth 4 and learning rate 0.06.
+
+\paragraph{Larger backbones.} AdamW with weight decay 0.05, batch 64, up to 15 epochs with cosine decay and patience 4, no augmentation. The learning rate was the better of $2\times10^{-5}$ and $10^{-4}$ for pretrained models, and of $3\times10^{-4}$ and $10^{-3}$ for the others. Images are 126 pixels across, with low, middle and high cloud as the three channels. The polar transformer has six layers of width 192. Pretrained weights come from the timm library \citep{timm}.
+
+\paragraph{Compute.} All models were trained on one laptop GPU. The final fits took about one hour for the first study and two for the second.
+
+\input{tables/appendix}
+
+\begin{figure*}[h]
+  \centering
+  \includegraphics[width=0.9\textwidth]{swap-held}
+  \caption{Results on 2024 at stations left out of training. Each station is scored by models that never saw it.}
+  \label{fig:held}
+\end{figure*}
+
+\end{document}

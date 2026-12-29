@@ -7,7 +7,8 @@ Do cloud models learn the light path, or just that weather comes from the west? 
 | [RESEARCH.md](RESEARCH.md) | Findings, tables, failures and limits |
 | [ARCHITECTURES.md](ARCHITECTURES.md) | Larger and pretrained models on 2025, with corrections |
 | [SOLUTION.md](SOLUTION.md) | The method, code map and commands |
-| [PAPER.md](PAPER.md) | Conference draft, required statements and deadlines |
+| [paper/main.pdf](paper/main.pdf), [source](paper/main.tex) | The paper in the ICML 2027 template |
+| [PAPER.md](PAPER.md) | Earlier outline, submission checklist and deadlines |
 | [RELATED_WORK.md](RELATED_WORK.md) | Earlier research and what is new |
 | [THEORY.md](THEORY.md) | Assumptions and proofs |
 | [PROTOCOL.md](PROTOCOL.md), [second study](PROTOCOL_ARCHITECTURES.md) | Hypotheses fixed in advance, and amendments |

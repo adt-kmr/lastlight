@@ -66,7 +66,7 @@ Exploratory, not corrected, 1,000 resamples.
 - **The best model after the swap was north-up.** ResNet-18 from scratch with a sun map averaged .875, ahead of the slant-path formula by +.012 [.002, .021] and of its own sun-frame version by +.012 [.006, .017]. It is the best of many, so expect it to shrink on new data. Validation would not have found it, since it preferred the plain north-up version of that backbone.
 - **A smaller swap loss is not always a better model.** For ConvNeXt and DINOv2, the sun map and sun-frame versions were level after the swap. The map version simply had more to lose, because it scored higher in ordinary testing.
 - **Sun-frame is not immune.** The pretrained sun-frame ConvNeXt and DINOv2 lost about .03. Turning the scene removes "west" as a fixed place, but the clouds near the sun are upwind at sunset and downwind at sunrise, and a flexible model can learn that too. We did not test this explanation.
-- **The backwards tuning curve repeats in most backbones.** Trained on sunsets and tested at sunrise, the plain north-up versions of ResNet, ConvNeXt and DINOv2 scored best with the sun placed 180 to 210 degrees from its true direction. The polar transformer's curve did not show this clearly.
+- **The backwards tuning curve repeats in most backbones.** Trained on sunsets and tested at sunrise, the plain north-up versions of ResNet, ConvNeXt and DINOv2 scored best with the weather turned 180 to 210 degrees while the sun input stayed fixed. The polar transformer's curve did not show this clearly.
 
 ## Corrections to the first study
 

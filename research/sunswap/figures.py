@@ -18,7 +18,7 @@ LABEL = {"local": "Local clouds", "orbit": "Direction-blind", "ray": "Slant-path
          "corridor": "Corridor trees", "north": "North-up", "north_dro": "North-up + DRO",
          "north_aug": "North-up + rotation", "sun": "Sun-frame", "sun_pc": "Sun + placebo loss",
          "ocn_nopc": "Orbit split", "ocn": "Orbit split + placebo (OCN)"}
-plt.rcParams.update({"font.family": "sans-serif", "font.size": 9, "axes.spines.top": False,
+plt.rcParams.update({"pdf.fonttype": 42, "font.family": "sans-serif", "font.size": 9, "axes.spines.top": False,
                      "axes.spines.right": False, "axes.edgecolor": "#bbbbbb", "text.color": INK,
                      "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
                      "axes.titlesize": 9.5, "axes.titlelocation": "left", "savefig.bbox": "tight"})
@@ -66,9 +66,9 @@ def tuning(result, name):
         ax.set_xticks([-180, -90, 0, 90, 180])
         ax.grid(axis="y", color="#eeeeee")
     axes[0].set_ylabel("AUC")
-    axes[1].set_xlabel("Assumed sun direction minus true direction, degrees (sunset-trained models)")
+    axes[1].set_xlabel("Turn between the weather and the true sun direction, degrees")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.5, -0.14))
+    fig.legend(handles, labels, frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.5, -0.2))
     save(fig, name)
 
 

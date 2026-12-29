@@ -1,0 +1,21 @@
+\begin{table}[t]
+\caption{Lowest log loss on 2023 sunsets over two learning rates, sunset-trained, one seed. This is what ordinary model selection would see.}
+\label{tab:validation}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Backbone & North-up & Sun map & Sun-frame \\
+\midrule
+ResNet-18, pretrained & 0.422 & \textbf{0.398} & 0.420 \\
+ResNet-18, scratch & \textbf{0.396} & 0.408 & 0.430 \\
+ConvNeXt-T, pretrained & 0.407 & \textbf{0.378} & 0.403 \\
+DINOv2-S, pretrained & 0.431 & \textbf{0.395} & 0.416 \\
+Polar transformer, scratch & 0.413 & \textbf{0.391} & 0.438 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}
