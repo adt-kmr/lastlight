@@ -2,13 +2,15 @@
 
 28 December 2026 · [Solution and how to run it](SOLUTION.md) · [Protocol](PROTOCOL.md) · [Related work](RELATED_WORK.md) · [Theory](THEORY.md) · [Paper draft](PAPER.md)
 
+> **Updated 29 December 2026.** A [second study](ARCHITECTURES.md) with larger and pretrained models confirmed the main finding on 2025. It did not repeat the formula's lead over the sun-frame network.
+
 ## In short
 
 A cloud model can look excellent on held-out sunsets and still have learned the wrong thing. We trained models to predict whether the low sun shines through the clouds, then tested them when the sun was on the other side of the sky.
 
 - The usual north-up network was the best network in ordinary testing, averaged over both events. When trained on sunsets and tested at sunrise, it was the worst model of all, below one that sees only the clouds overhead.
 - At sunrise, that sunset-trained network scored **best when told the sun was in the opposite direction**. It had learned "west".
-- A slant-path formula with 10 parameters lost nothing in the swap and beat networks with 74,000 to 111,000 parameters.
+- A slant-path formula with 10 parameters lost nothing in the swap. Its lead over the sun-frame network on 2024 did not repeat on 2025.
 - **Our proposed network did not help.** Neither its loss nor its structure beat a plain sun-frame network.
 
 ## The idea
@@ -83,7 +85,7 @@ This works only with a sun-frame probe. With a north-up probe it gave the wrong 
 
 Exploratory, not corrected for multiple tests, 1,000 resamples.
 
-- After the swap, the slant-path formula beat sun-frame by .011 [.004, .017] and north-up by .050 [.041, .060]. Corridor trees beat sun-frame by .008 [.001, .015].
+- After the swap, the slant-path formula beat sun-frame by .011 [.004, .017] (not repeated on 2025) and north-up by .050 [.041, .060]. Corridor trees beat sun-frame by .008 [.001, .015].
 - In ordinary testing north-up beat sun-frame by .011 [.003, .020]. Normal model selection would have picked the model that fails.
 - Training on an equal-sized mix of both events removed the problem. North-up then scored .876 on sunsets and .845 on sunrises, against .887 and .847 for sun-frame.
 - The formula placed low cloud at 1.2 km and high cloud at 11.6 km when fitted on sunsets, and at 0.7 and 11.5 km on sunrises. Plausible, but they were not checked against observed heights.
@@ -109,4 +111,4 @@ Exploratory, not corrected for multiple tests, 1,000 resamples.
 - Intervals resample weeks with trained models held fixed. They omit retraining variation beyond three seeds.
 - H4 did not name one model. We used `sun`, as in H2. Seven others are in `results/results-stanford.json`, and choosing among them would inflate the claim. Its weather is a six-hour mean on a 25 km grid.
 - Before training, we looked at raw 2021 correlations for four stations (see the protocol amendments).
-- One architecture family was tested. A larger or pretrained model might behave differently.
+- This study tested one small network family. See [larger and pretrained models](ARCHITECTURES.md).

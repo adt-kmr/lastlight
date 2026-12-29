@@ -18,10 +18,10 @@ ORIGINAL = ("local", "orbit", "ray", "corridor", "north", "north_dro", "north_au
 STEP = 3  # OFFSETS are 30 degrees apart, the first study's profiles 10.
 
 
-def original(d, rows):
+def original(d, rows, names=ORIGINAL):
     """Weights fitted in the first study, applied unchanged. Corridor trees are refitted on the same rows."""
     out = {}
-    for n in ORIGINAL:
+    for n in names:
         for t in (1, 0):
             for s in range(3):
                 if n == "corridor":

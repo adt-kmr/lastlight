@@ -91,7 +91,33 @@ def control(result, name):
     save(fig, name)
 
 
+BACKBONE = {"resnet18": "ResNet-18", "resnet18_scratch": "ResNet-18, scratch", "convnext_tiny": "ConvNeXt-T",
+            "dinov2_small": "DINOv2-S", "polar_vit": "Polar transformer"}
+
+
+def architectures(result, name):
+    """AUC on each event for every backbone and way of giving the sun's direction."""
+    frames = (("north", "North-up"), ("map", "North-up + sun map"), ("sun", "Sun-frame"))
+    rows = [(f"{b}/{f}", f"{BACKBONE[b]}: {t}") for b in BACKBONE for f, t in frames] + [("ray", "Slant-path formula")]
+    y = [-(i + i // 3 * 0.6) for i in range(len(rows))]
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 5.0), sharey=True, sharex=True)
+    for ax, event, title in ((axes[0], "rise", "Tested on sunrises"), (axes[1], "set", "Tested on sunsets")):
+        a, b = (np.array([result["models"][n][k][event] for n, _ in rows]) for k in ("same", "other"))
+        ax.hlines(y, a, b, color="#d0d0d0", lw=2, zorder=1)
+        ax.scatter(a, y, s=42, color=BLUE, edgecolor="white", zorder=2, label="Trained on the same event")
+        ax.scatter(b, y, s=42, color=ORANGE, marker="D", edgecolor="white", zorder=3, label="Trained on the other event")
+        ax.set_title(title)
+        ax.set_xlabel("AUC, mean over stations, 2025")
+        ax.grid(axis="x", color="#eeeeee")
+        ax.set_axisbelow(True)
+    axes[0].set_yticks(y, [t for _, t in rows], color=INK)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.6, -0.07))
+    save(fig, name)
+
+
 if __name__ == "__main__":
+    architectures(json.loads((OUT / "results-architectures.json").read_text()), "architectures")
     for kind in ("all", "held"):
         result = json.loads((OUT / f"results-final-{kind}.json").read_text())
         swap(result, f"swap-{kind}")

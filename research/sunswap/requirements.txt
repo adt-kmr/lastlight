@@ -6,3 +6,5 @@ aiohttp
 numcodecs
 matplotlib
 tzdata
+torchvision
+timm

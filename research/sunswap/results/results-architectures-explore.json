@@ -1,0 +1,243 @@
+{
+ "after_swap_mean": {
+  "local": [
+   0.8265,
+   0.8043,
+   0.8474
+  ],
+  "ray": [
+   0.863,
+   0.8435,
+   0.881
+  ],
+  "north": [
+   0.8156,
+   0.7903,
+   0.8403
+  ],
+  "sun": [
+   0.8606,
+   0.8404,
+   0.8781
+  ],
+  "resnet18/north": [
+   0.8379,
+   0.8143,
+   0.8586
+  ],
+  "resnet18/map": [
+   0.8459,
+   0.8224,
+   0.8664
+  ],
+  "resnet18/sun": [
+   0.8599,
+   0.8396,
+   0.8773
+  ],
+  "resnet18_scratch/north": [
+   0.8274,
+   0.8029,
+   0.8507
+  ],
+  "resnet18_scratch/map": [
+   0.8747,
+   0.8573,
+   0.8905
+  ],
+  "resnet18_scratch/sun": [
+   0.8631,
+   0.8438,
+   0.8799
+  ],
+  "convnext_tiny/north": [
+   0.8421,
+   0.8211,
+   0.861
+  ],
+  "convnext_tiny/map": [
+   0.8586,
+   0.8397,
+   0.8749
+  ],
+  "convnext_tiny/sun": [
+   0.8551,
+   0.8352,
+   0.8723
+  ],
+  "dinov2_small/north": [
+   0.8388,
+   0.8175,
+   0.8572
+  ],
+  "dinov2_small/map": [
+   0.8565,
+   0.8363,
+   0.8747
+  ],
+  "dinov2_small/sun": [
+   0.8549,
+   0.8368,
+   0.8706
+  ],
+  "polar_vit/north": [
+   0.8381,
+   0.8123,
+   0.8631
+  ],
+  "polar_vit/map": [
+   0.8517,
+   0.8295,
+   0.8727
+  ],
+  "polar_vit/sun": [
+   0.8592,
+   0.8393,
+   0.8783
+  ]
+ },
+ "after_swap_difference": {
+  "resnet18_scratch/map minus ray": [
+   0.0118,
+   0.0018,
+   0.0206
+  ],
+  "resnet18_scratch/map minus resnet18_scratch/sun": [
+   0.0117,
+   0.0056,
+   0.0171
+  ],
+  "ray minus sun": [
+   0.0024,
+   -0.0052,
+   0.0092
+  ],
+  "ray minus north": [
+   0.0474,
+   0.0352,
+   0.0613
+  ],
+  "local minus north": [
+   0.0109,
+   0.0015,
+   0.0203
+  ],
+  "resnet18/sun minus resnet18/map": [
+   0.0139,
+   0.0062,
+   0.0222
+  ],
+  "resnet18_scratch/sun minus resnet18_scratch/map": [
+   -0.0117,
+   -0.0171,
+   -0.0056
+  ],
+  "convnext_tiny/sun minus convnext_tiny/map": [
+   -0.0035,
+   -0.0123,
+   0.0055
+  ],
+  "dinov2_small/sun minus dinov2_small/map": [
+   -0.0016,
+   -0.008,
+   0.0044
+  ],
+  "polar_vit/sun minus polar_vit/map": [
+   0.0075,
+   0.001,
+   0.0137
+  ]
+ },
+ "sunset_trained_at_sunrise_minus_local": {
+  "ray": [
+   0.0268,
+   0.0137,
+   0.0409
+  ],
+  "north": [
+   -0.032,
+   -0.0511,
+   -0.014
+  ],
+  "sun": [
+   0.0217,
+   0.0058,
+   0.0365
+  ],
+  "resnet18/north": [
+   0.0012,
+   -0.0187,
+   0.0179
+  ],
+  "resnet18/map": [
+   0.0018,
+   -0.0198,
+   0.0193
+  ],
+  "resnet18/sun": [
+   0.0262,
+   0.0098,
+   0.0408
+  ],
+  "resnet18_scratch/north": [
+   -0.0115,
+   -0.0318,
+   0.0054
+  ],
+  "resnet18_scratch/map": [
+   0.0355,
+   0.0178,
+   0.0518
+  ],
+  "resnet18_scratch/sun": [
+   0.0231,
+   0.0077,
+   0.0367
+  ],
+  "convnext_tiny/north": [
+   0.007,
+   -0.0113,
+   0.0228
+  ],
+  "convnext_tiny/map": [
+   0.0172,
+   -0.0019,
+   0.0351
+  ],
+  "convnext_tiny/sun": [
+   0.0256,
+   0.0094,
+   0.0419
+  ],
+  "dinov2_small/north": [
+   0.01,
+   -0.0071,
+   0.0261
+  ],
+  "dinov2_small/map": [
+   0.0168,
+   0.0011,
+   0.032
+  ],
+  "dinov2_small/sun": [
+   0.0252,
+   0.0083,
+   0.0422
+  ],
+  "polar_vit/north": [
+   0.0043,
+   -0.0087,
+   0.0164
+  ],
+  "polar_vit/map": [
+   0.016,
+   0.0031,
+   0.0286
+  ],
+  "polar_vit/sun": [
+   0.0223,
+   0.0097,
+   0.0351
+  ]
+ }
+}

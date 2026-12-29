@@ -35,6 +35,7 @@ Clouds are a ring of 36 directions and 24 distances. The shared encoder uses con
 | `explore.py` | Follow-ups, and a second calculation of the headline scores |
 | `synthetic.py` | Known-truth control |
 | `stanford.py` | Transfer to sunset-posting labels |
+| `arch.py`, `arch_evaluate.py`, `arch_explore.py` | [Larger and pretrained models](ARCHITECTURES.md) on 2025 |
 | `figures.py` | Figures from `results/` |
 
 ## Reproduce

@@ -5,10 +5,11 @@ Do cloud models learn the light path, or just that weather comes from the west? 
 | Read | For |
 |---|---|
 | [RESEARCH.md](RESEARCH.md) | Findings, tables, failures and limits |
+| [ARCHITECTURES.md](ARCHITECTURES.md) | Larger and pretrained models on 2025, with corrections |
 | [SOLUTION.md](SOLUTION.md) | The method, code map and commands |
 | [PAPER.md](PAPER.md) | Conference draft, required statements and deadlines |
 | [RELATED_WORK.md](RELATED_WORK.md) | Earlier research and what is new |
 | [THEORY.md](THEORY.md) | Assumptions and proofs |
-| [PROTOCOL.md](PROTOCOL.md) | Hypotheses fixed in advance, and amendments |
+| [PROTOCOL.md](PROTOCOL.md), [second study](PROTOCOL_ARCHITECTURES.md) | Hypotheses fixed in advance, and amendments |
 
 Offline research only. The website and API do not use it, and nothing here predicts how beautiful a sunset will be.
